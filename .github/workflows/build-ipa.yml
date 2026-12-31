@@ -62,6 +62,8 @@ jobs:
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/KhoaAgentAris.app"
           test -d "$APP_PATH"
           test -f "$APP_PATH/web/index.html"
+          test -d "$APP_PATH/LaunchScreen.storyboardc"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :UILaunchStoryboardName' "$APP_PATH/Info.plist")" = LaunchScreen
           mkdir -p build/Payload
           cp -R "$APP_PATH" build/Payload/KhoaAgentAris.app
           cd build

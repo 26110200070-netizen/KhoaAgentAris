@@ -7,8 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1.1"
+    CURRENT_PROJECT_VERSION: "3"
     PRODUCT_NAME: KhoaAgentAris
     PRODUCT_BUNDLE_IDENTIFIER: com.akhoadev.khoaagentaris
     CODE_SIGNING_ALLOWED: NO
@@ -39,8 +39,6 @@ targets:
         buildPhase: resources
       - path: Sources/KhoaAgentAris/Resources/Assets.xcassets
         buildPhase: resources
-    info:
-      path: Sources/KhoaAgentAris/Info.plist
     settings:
       base:
         INFOPLIST_FILE: Sources/KhoaAgentAris/Info.plist

@@ -106,7 +106,12 @@ function callNativeFS(payload: Record<string, unknown>): Promise<NativeFSEvent> 
   const id = `fs_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
   return new Promise((resolve) => {
     pendingFS.set(id, resolve)
-    window.webkit!.messageHandlers!.projectFS!.postMessage({ id, ...payload })
+    try {
+      window.webkit!.messageHandlers!.projectFS!.postMessage({ id, ...payload })
+    } catch {
+      pendingFS.delete(id)
+      resolve({ id, ok: false, error: 'Không kết nối được với ứng dụng Tệp trên iPhone' })
+    }
   })
 }
 
@@ -116,7 +121,10 @@ export async function pickProjectFolder(): Promise<ProjectItem | null> {
 
   if (hasNativeProjectFS()) {
     const res = await callNativeFS({ action: 'pickFolder' })
-    if (!res.ok || res.cancelled || !res.folderId || !res.name) return null
+    if (res.cancelled) return null
+    if (!res.ok || !res.folderId || !res.name) {
+      throw new Error(res.error || 'Không mở được thư mục từ Tệp iPhone')
+    }
     return {
       id: res.folderId,
       name: res.name,

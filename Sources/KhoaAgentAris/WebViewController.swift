@@ -279,26 +279,28 @@ struct LiquidGlassWebView: UIViewRepresentable {
             }
         }
 
-        private func topViewController() -> UIViewController? {
-            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            let window = scenes.flatMap { $0.windows }.first(where: { $0.isKeyWindow }) ?? scenes.first?.windows.first
-            var vc = window?.rootViewController
-            while let presented = vc?.presentedViewController {
-                vc = presented
-            }
-            return vc
-        }
-
         private func presentFolderPicker(reqId: String) {
-            guard let presenter = topViewController() else {
+            guard pendingPickerReqId == nil else {
+                emitFSToJS(["id": reqId, "ok": false, "error": "Trình chọn thư mục đang mở"])
+                return
+            }
+            guard let window = webView?.window, var presenter = window.rootViewController else {
                 emitFSToJS(["id": reqId, "ok": false, "error": "Không mở được trình chọn thư mục iOS"])
                 return
             }
-            pendingPickerReqId = reqId
-            let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
+            while let presented = presenter.presentedViewController {
+                presenter = presented
+            }
+            guard presenter.viewIfLoaded?.window === window, !presenter.isBeingDismissed else {
+                emitFSToJS(["id": reqId, "ok": false, "error": "Hãy thử mở trình chọn thư mục lại"])
+                return
+            }
+
+            let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder], asCopy: false)
             picker.delegate = self
             picker.allowsMultipleSelection = false
             picker.shouldShowFileExtensions = true
+            pendingPickerReqId = reqId
             presenter.present(picker, animated: true)
         }
 
@@ -315,15 +317,17 @@ struct LiquidGlassWebView: UIViewRepresentable {
                 emitFSToJS(["id": reqId, "ok": false, "cancelled": true])
                 return
             }
-            let accessed = url.startAccessingSecurityScopedResource()
-            let folderId = "ios_dir_\(Int(Date().timeIntervalSince1970 * 1000))"
+            guard url.startAccessingSecurityScopedResource() else {
+                emitFSToJS(["id": reqId, "ok": false, "error": "iOS không cấp quyền truy cập thư mục này"])
+                return
+            }
+            let folderId = "ios_dir_\(UUID().uuidString)"
             activeFolders[folderId] = url
             let bookmarkB64 = (try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil))?.base64EncodedString() ?? ""
             let files = listRelativeFiles(in: url)
             emitFSToJS([
                 "id": reqId,
                 "ok": true,
-                "accessed": accessed,
                 "folderId": folderId,
                 "name": url.lastPathComponent,
                 "path": url.path,

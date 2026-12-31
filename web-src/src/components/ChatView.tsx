@@ -25,7 +25,6 @@ import {
   CopyIcon,
   FileCodeIcon,
   FolderIcon,
-  MicIcon,
   PlusIcon,
   ProjectSquareIcon,
   ShieldAlertIcon,
@@ -177,7 +176,6 @@ export function ChatView({
   const [attachments, setAttachments] = useState<ImageAttachment[]>([])
   const [expandedReasoning, setExpandedReasoning] = useState<Record<string, boolean>>({})
   const [elapsedSec, setElapsedSec] = useState(1)
-  const [listening, setListening] = useState(false)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -256,45 +254,6 @@ export function ChatView({
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       submit()
-    }
-  }
-
-  const handleVoice = () => {
-    const SpeechRec =
-      (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown })
-        .SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition
-    if (!SpeechRec) {
-      toast('Dùng phím micro trên bàn phím iOS để nhập giọng nói nhanh')
-      textareaRef.current?.focus()
-      return
-    }
-    triggerHaptic('light', settings.hapticsEnabled)
-    if (listening) {
-      setListening(false)
-      return
-    }
-    try {
-      const rec = new SpeechRec() as {
-        lang: string
-        interimResults: boolean
-        onresult: (ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void
-        onerror: () => void
-        onend: () => void
-        start: () => void
-      }
-      rec.lang = 'vi-VN'
-      rec.interimResults = false
-      setListening(true)
-      rec.onresult = (ev) => {
-        const spoken = ev.results?.[0]?.[0]?.transcript ?? ''
-        if (spoken) onDraftChange(draft ? `${draft} ${spoken}` : spoken)
-      }
-      rec.onerror = () => setListening(false)
-      rec.onend = () => setListening(false)
-      rec.start()
-    } catch {
-      setListening(false)
     }
   }
 
@@ -484,7 +443,7 @@ export function ChatView({
       <div className="mx-auto w-full max-w-xl px-3.5 pb-1.5">
         <div className="mb-2 flex items-center justify-between">
           <GlassPopover from="bottom" tempo="quick">
-            <GlassPopoverTrigger className="h-9 max-w-[260px] !px-3 text-[13.5px] font-medium text-slate-200">
+            <GlassPopoverTrigger className="h-8! max-w-[260px] px-2.5! text-[13px]! font-medium text-slate-200">
               <span className="inline-flex items-center gap-2 truncate">
                 <ProjectSquareIcon className="size-4 shrink-0 text-slate-300" />
                 <span className="truncate">
@@ -552,7 +511,7 @@ export function ChatView({
         </div>
 
         {/* Rounded Liquid Glass Input Card matching screenshot */}
-        <div className="aris-composer-card rounded-[26px] px-3.5 pt-3 pb-2.5 transition-all">
+        <div className="aris-composer-card rounded-[24px] px-3 pt-2.5 pb-2 transition-all">
           <input
             ref={fileInputRef}
             type="file"
@@ -591,7 +550,7 @@ export function ChatView({
             onChange={(e) => onDraftChange(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Hỏi KhoaAris gì cũng được, hoặc bắt đầu..."
-            className="w-full resize-none bg-transparent px-1 pb-2.5 text-[16px] leading-6 text-white placeholder:text-slate-400/75 focus:outline-none"
+            className="w-full resize-none bg-transparent px-1 pb-1.5 text-[16px] leading-6 text-white placeholder:text-slate-400/75 focus:outline-none"
           />
 
           {/* Bottom Control Row */}
@@ -600,7 +559,7 @@ export function ChatView({
               <GlassButton
                 size="sm"
                 aria-label="Đính kèm ảnh"
-                className="w-8 !px-0 shrink-0"
+                className="h-7! w-7 px-0!"
                 onClick={() => {
                   triggerHaptic('light', settings.hapticsEnabled)
                   fileInputRef.current?.click()
@@ -610,7 +569,7 @@ export function ChatView({
               </GlassButton>
 
               <GlassPopover from="bottom" tempo="quick">
-                <GlassPopoverTrigger className="h-8 max-w-[144px] !px-2.5 text-[12.5px] font-medium">
+                <GlassPopoverTrigger className="h-7! max-w-[144px] px-2! text-xs!">
                   <span className="inline-flex items-center gap-1.5 truncate">
                     <SparkleColorIcon className="size-3.5 shrink-0" />
                     <span className="truncate text-white">{shortModelLabel(settings.model)}</span>
@@ -658,7 +617,7 @@ export function ChatView({
               <GlassDropdownMenu over="edge" from="bottom" tempo="quick">
                 <GlassDropdownMenuTrigger
                   aria-label="Quyền thực thi"
-                  className="h-8 w-8 !px-0 shrink-0 text-slate-300"
+                  className="h-7! w-7 px-0! shrink-0 text-slate-300"
                 >
                   <ShieldAlertIcon className="size-4" />
                 </GlassDropdownMenuTrigger>
@@ -695,40 +654,28 @@ export function ChatView({
               </GlassDropdownMenu>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <GlassButton
-                size="sm"
-                aria-label="Nhập giọng nói"
-                material={listening ? 'tinted' : 'clear'}
-                className={listening ? 'w-8 !px-0 bg-rose-500 text-white' : 'w-8 !px-0 text-slate-300'}
-                onClick={handleVoice}
-              >
-                <MicIcon className="size-4" />
-              </GlassButton>
-
-              <GlassButton
-                size="sm"
-                aria-label={isStreaming ? 'Dừng phản hồi' : 'Gửi tin nhắn'}
-                disabled={!canSend}
-                material={canSend ? 'tinted' : 'clear'}
-                className={
-                  isStreaming
-                    ? 'w-8 !px-0 bg-rose-500 text-white'
-                    : canSend
-                      ? 'w-8 !px-0 bg-sky-500 text-white'
-                      : 'w-8 !px-0 text-slate-400'
-                }
-                onClick={submit}
-              >
-                {isStreaming ? (
-                  <span className="inline-flex items-center justify-center text-white">
-                    <StopIcon className="size-3.5 text-white" />
-                  </span>
-                ) : (
-                  <ArrowUpIcon className="size-4" />
-                )}
-              </GlassButton>
-            </div>
+            <GlassButton
+              size="sm"
+              aria-label={isStreaming ? 'Dừng phản hồi' : 'Gửi tin nhắn'}
+              disabled={!canSend}
+              material={canSend ? 'tinted' : 'clear'}
+              className={
+                isStreaming
+                  ? 'h-7! w-7 px-0! bg-rose-500 text-white'
+                  : canSend
+                    ? 'h-7! w-7 px-0! bg-sky-500 text-white'
+                    : 'h-7! w-7 px-0! text-slate-400'
+              }
+              onClick={submit}
+            >
+              {isStreaming ? (
+                <span className="inline-flex items-center justify-center text-white">
+                  <StopIcon className="size-3.5 text-white" />
+                </span>
+              ) : (
+                <ArrowUpIcon className="size-4" />
+              )}
+            </GlassButton>
           </div>
         </div>
       </div>

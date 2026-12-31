@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.1.0</string>
+	<string>1.1.1</string>
 	<key>CFBundleVersion</key>
-	<string>2</string>
+	<string>3</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
@@ -33,12 +33,8 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Cho phép KhoaAgentAris sử dụng camera để gửi hình ảnh cho AI phân tích.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Cho phép KhoaAgentAris sử dụng micro để nhập yêu cầu bằng giọng nói.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Cho phép KhoaAgentAris chọn ảnh từ thư viện để gửi cho AI phân tích.</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Cho phép KhoaAgentAris nhận diện giọng nói thành văn bản.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
