@@ -1,0 +1,85 @@
+name: Build Unsigned iOS IPA (KhoaAgentAris)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js & pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Enable pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Build Liquid Glass WebGL2 UI bundle
+        working-directory: web-src
+        run: |
+          pnpm install --frozen-lockfile || pnpm install
+          pnpm run build
+          ls -la ../Sources/KhoaAgentAris/Resources/web
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned arm64 iOS Release (.app)
+        run: |
+          xcodebuild \
+            -project KhoaAgentAris.xcodeproj \
+            -scheme KhoaAgentAris \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+      - name: Package unsigned IPA for ESign
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/KhoaAgentAris.app"
+          test -d "$APP_PATH"
+          test -f "$APP_PATH/web/index.html"
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/KhoaAgentAris.app
+          cd build
+          zip -qry KhoaAgentAris-unsigned.ipa Payload
+          ls -lh KhoaAgentAris-unsigned.ipa
+          unzip -l KhoaAgentAris-unsigned.ipa | head -n 30
+
+      - name: Upload Unsigned IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KhoaAgentAris-unsigned-ipa
+          path: build/KhoaAgentAris-unsigned.ipa
+          retention-days: 90
+
+      - name: Publish GitHub Release with Unsigned IPA
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: KhoaAgentAris v1.0.${{ github.run_number }} (Unsigned IPA)
+          body: |
+            ### KhoaAgentAris iOS — Liquid Glass Edition (Unsigned IPA)
+            - Tải file **`KhoaAgentAris-unsigned.ipa`** bên dưới và ký trực tiếp bằng **ESign** / chứng chỉ của bạn.
+            - Splash logo 2 giây -> Giao diện Liquid Glass WebGL2 chuẩn `liquidglass.onemorethink.dev`.
+            - Hỗ trợ AI streaming không lỗi CORS, gửi ảnh Vision, Brain AI, dự án và tìm kiếm đa lớp.
+          files: build/KhoaAgentAris-unsigned.ipa

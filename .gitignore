@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+web-src/node_modules/
+build/
+DerivedData/
+.build/
+KhoaAgentAris.xcodeproj/
+*.ipa

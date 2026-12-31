@@ -1,0 +1,98 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: dark;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tab-bar-accent: #60a5fa;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #06070a;
+  color: #f8fafc;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+  overscroll-behavior: none;
+}
+
+/* Atmospheric obsidian-to-midnight-sapphire canvas matching the reference screenshot,
+   with real radial gradients so WebGL2 Liquid Glass bends luminous colour and depth. */
+.aris-canvas {
+  background:
+    radial-gradient(95% 58% at 50% 94%, rgba(28, 63, 138, 0.42) 0%, rgba(14, 30, 68, 0.24) 44%, rgba(6, 7, 10, 0) 76%),
+    radial-gradient(58% 36% at 50% 42%, rgba(36, 76, 168, 0.14) 0%, rgba(6, 7, 10, 0) 70%),
+    linear-gradient(180deg, #050608 0%, #070a12 52%, #0a1428 100%);
+}
+
+/* Hide scrollbars cleanly for native iOS scroll feel */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle dark-gray reasoning spinner (KhoaAris signature) */
+@keyframes khoaaris-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.aris-spinner {
+  width: 13px;
+  height: 13px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(148, 163, 184, 0.26);
+  border-top-color: rgba(203, 213, 225, 0.85);
+  border-right-color: rgba(148, 163, 184, 0.55);
+  animation: khoaaris-spin 780ms linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes splash-logo-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.splash-logo-anim {
+  animation: splash-logo-in 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Composer card dark liquid glass shell */
+.aris-composer-card {
+  background: linear-gradient(180deg, rgba(22, 26, 36, 0.72) 0%, rgba(13, 16, 24, 0.86) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 12px 36px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+
+.aris-composer-card:focus-within {
+  border-color: rgba(148, 163, 184, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 14px 40px rgba(0, 0, 0, 0.52),
+    0 0 0 1px rgba(148, 163, 184, 0.14);
+}

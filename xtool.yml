@@ -1,0 +1,4 @@
+version: 1
+bundleID: com.akhoadev.khoaagentaris
+iconPath: Assets/AppIcon.png
+infoPath: Sources/KhoaAgentAris/Info.plist
