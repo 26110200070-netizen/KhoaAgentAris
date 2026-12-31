@@ -363,7 +363,7 @@ export default function App() {
                 <img
                   src="./logo.png"
                   alt="KhoaAgentAris"
-                  className="relative size-24 object-contain drop-shadow-[0_12px_36px_rgba(56,189,248,0.4)]"
+                  className="relative size-24 rounded-full object-cover mix-blend-lighten"
                 />
               </div>
               <span className="text-[20px] font-semibold tracking-tight text-white/95">

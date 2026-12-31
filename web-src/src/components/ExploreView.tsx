@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { GlassBadge, GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
+import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
 import { GlassSearch, type GlassSearchLayer } from '@/components/liquid-glass/glass-search'
 import {
   GlassDialog,
@@ -93,7 +93,6 @@ export function ExploreView({
             <h2 className="text-[22px] font-semibold tracking-tight text-white">Khám phá & Lịch sử</h2>
             <p className="text-[13px] text-slate-400">Tìm phiên chat, dự án hoặc lệnh nhanh</p>
           </div>
-          <GlassBadge>Aris</GlassBadge>
         </div>
 
         {/* Real Liquid Glass Multi-layer Search with budding droplets */}

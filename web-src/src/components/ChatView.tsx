@@ -69,17 +69,17 @@ const PERMISSION_LABELS: Record<PermissionMode, string> = {
 }
 
 const QUICK_MODELS = [
-  { id: 'deepseek-v4.1-flash-1214', short: 'DeepSeek V4.1' },
-  { id: 'deepseek-reasoner', short: 'DeepSeek R1' },
+  { id: 'deepseek-v4.1-flash-1214', short: 'V4.1' },
+  { id: 'deepseek-reasoner', short: 'R1' },
   { id: 'gpt-4o', short: 'GPT-4o' },
-  { id: 'claude-3-7-sonnet-20250219', short: 'Claude 3.7' },
+  { id: 'claude-3-7-sonnet-20250219', short: 'Claude' },
 ]
 
 function shortModelLabel(modelId: string): string {
   const known = QUICK_MODELS.find((m) => m.id === modelId)
   if (known) return known.short
-  if (modelId.length <= 16) return modelId
-  return modelId.slice(0, 14) + '…'
+  if (modelId.length <= 10) return modelId
+  return modelId.slice(0, 9) + '…'
 }
 
 function MessageMarkdown({ text, fontSize }: { text: string; fontSize: number }) {
@@ -290,7 +290,7 @@ export function ChatView({
               <img
                 src="./logo.png"
                 alt="KhoaAris"
-                className="relative size-[74px] object-contain drop-shadow-[0_8px_28px_rgba(56,189,248,0.3)]"
+                className="relative size-[78px] rounded-full object-cover mix-blend-lighten"
               />
             </div>
             <h1 className="text-[30px] font-semibold tracking-[-0.025em] text-white">
@@ -530,20 +530,20 @@ export function ChatView({
               <GlassButton
                 size="sm"
                 aria-label="Đính kèm ảnh"
-                className="w-9 !px-0"
+                className="w-8 !px-0 shrink-0"
                 onClick={() => {
                   triggerHaptic('light', settings.hapticsEnabled)
                   fileInputRef.current?.click()
                 }}
               >
-                <PlusIcon className="size-4.5" />
+                <PlusIcon className="size-4" />
               </GlassButton>
 
               {/* Model & Reasoning Effort Glass Popover */}
               <GlassPopover from="bottom" tempo="quick">
-                <GlassPopoverTrigger className="h-9 max-w-[190px] !px-3 text-[13px] font-medium">
+                <GlassPopoverTrigger className="h-8 max-w-[144px] !px-2.5 text-[12.5px] font-medium">
                   <span className="inline-flex items-center gap-1.5 truncate">
-                    <SparkleColorIcon className="size-4 shrink-0" />
+                    <SparkleColorIcon className="size-3.5 shrink-0" />
                     <span className="truncate text-white">{shortModelLabel(settings.model)}</span>
                     <span className="text-slate-400">{EFFORT_LABELS[settings.effort]}</span>
                   </span>
@@ -590,9 +590,9 @@ export function ChatView({
               <GlassDropdownMenu over="edge" from="bottom" tempo="quick">
                 <GlassDropdownMenuTrigger
                   aria-label="Quyền thực thi"
-                  className="h-9 w-9 !px-0 text-slate-300"
+                  className="h-8 w-8 !px-0 shrink-0 text-slate-300"
                 >
-                  <ShieldAlertIcon className="size-4.5" />
+                  <ShieldAlertIcon className="size-4" />
                 </GlassDropdownMenuTrigger>
                 <GlassDropdownMenuContent>
                   <GlassDropdownMenuItem
@@ -633,10 +633,10 @@ export function ChatView({
                 size="sm"
                 aria-label="Nhập giọng nói"
                 material={listening ? 'tinted' : 'clear'}
-                className={listening ? 'w-9 !px-0 bg-rose-500 text-white' : 'w-9 !px-0 text-slate-300'}
+                className={listening ? 'w-8 !px-0 bg-rose-500 text-white' : 'w-8 !px-0 text-slate-300'}
                 onClick={handleVoice}
               >
-                <MicIcon className="size-4.5" />
+                <MicIcon className="size-4" />
               </GlassButton>
 
               {/* Circular Send / Stop Glass Button */}
@@ -647,14 +647,14 @@ export function ChatView({
                 material={canSend ? 'tinted' : 'clear'}
                 className={
                   isStreaming
-                    ? 'w-9 !px-0 bg-rose-500 text-white'
+                    ? 'w-8 !px-0 bg-rose-500 text-white'
                     : canSend
-                      ? 'w-9 !px-0 bg-sky-500 text-white'
-                      : 'w-9 !px-0 text-slate-400'
+                      ? 'w-8 !px-0 bg-sky-500 text-white'
+                      : 'w-8 !px-0 text-slate-400'
                 }
                 onClick={submit}
               >
-                {isStreaming ? <StopIcon className="size-4" /> : <ArrowUpIcon className="size-4.5" />}
+                {isStreaming ? <StopIcon className="size-3.5" /> : <ArrowUpIcon className="size-4" />}
               </GlassButton>
             </div>
           </div>
