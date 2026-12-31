@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { GlassButton, GlassTabs } from '@/components/liquid-glass'
 import {
   GlassPopover,
@@ -14,7 +16,6 @@ import {
   GlassDropdownMenuSeparator,
   GlassDropdownMenuTrigger,
 } from '@/components/liquid-glass/glass-dropdown-menu'
-import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { toast } from '@/components/liquid-glass/glass-toast'
 import {
   ArrowUpIcon,
@@ -22,6 +23,8 @@ import {
   ChevronDownIcon,
   CloseIcon,
   CopyIcon,
+  FileCodeIcon,
+  FolderIcon,
   MicIcon,
   PlusIcon,
   ProjectSquareIcon,
@@ -34,6 +37,7 @@ import {
   getGreeting,
   type AppSettings,
   type ChatMessage,
+  type FileActionLog,
   type ImageAttachment,
   type PermissionMode,
   type ProjectItem,
@@ -50,7 +54,8 @@ interface ChatViewProps {
   draft: string
   onDraftChange: (value: string) => void
   onSelectProject: (id: string | null) => void
-  onCreateProject: (name: string) => void
+  onPickFolderProject: () => Promise<void>
+  onApproveFileWrite: (messageId: string, action: FileActionLog) => Promise<void>
   onUpdateSettings: (patch: Partial<AppSettings>) => void
   onSend: (text: string, images: ImageAttachment[]) => void
   onStop: () => void
@@ -64,7 +69,7 @@ const EFFORT_LABELS: Record<ReasoningEffort, string> = {
 
 const PERMISSION_LABELS: Record<PermissionMode, string> = {
   auto: 'Tự động thực thi',
-  ask: 'Hỏi trước khi chạy',
+  ask: 'Hỏi trước khi ghi',
   readonly: 'Chỉ đọc (An toàn)',
 }
 
@@ -82,47 +87,73 @@ function shortModelLabel(modelId: string): string {
   return modelId.slice(0, 9) + '…'
 }
 
+/** Strip internal file tool tags from visible markdown so chat stays ultra-clean. */
+function cleanVisibleMarkdown(raw: string): string {
+  return raw
+    .replace(/<aris_read\s+path="[^"]+"\s*\/>/g, '')
+    .replace(/<aris_write\s+path="[^"]+">[\s\S]*?<\/aris_write>/g, '')
+    .trim()
+}
+
 function MessageMarkdown({ text, fontSize }: { text: string; fontSize: number }) {
-  // Split fenced code blocks cleanly for crisp mobile display
-  const parts = text.split(/(```[\s\S]*?```)/g)
+  const cleaned = cleanVisibleMarkdown(text)
+  if (!cleaned) return null
   return (
-    <div className="space-y-2.5 leading-relaxed text-slate-100/95" style={{ fontSize }}>
-      {parts.map((part, idx) => {
-        if (part.startsWith('```') && part.endsWith('```')) {
-          const firstNl = part.indexOf('\n')
-          const lang = firstNl > 3 ? part.slice(3, firstNl).trim() : 'code'
-          const code = firstNl > 0 ? part.slice(firstNl + 1, -3) : part.slice(3, -3)
-          return (
-            <div
-              key={idx}
-              className="overflow-hidden rounded-2xl border border-white/10 bg-[#080c16]/90"
-            >
-              <div className="flex items-center justify-between border-b border-white/8 px-3.5 py-2 text-[11px] font-medium text-slate-400">
-                <span className="uppercase tracking-wider">{lang || 'code'}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(code)
-                    toast.success('Đã sao chép mã')
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-slate-300 active:bg-white/10"
+    <div className="aris-md text-slate-100/95" style={{ fontSize }}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          code({ className, children, ...rest }) {
+            const match = /language-(\w+)/.exec(className || '')
+            const codeText = String(children).replace(/\n$/, '')
+            const isBlock = Boolean(match) || codeText.includes('\n')
+            if (!isBlock) {
+              return (
+                <code
+                  className="rounded-md border border-white/10 bg-white/[0.08] px-1.5 py-0.5 font-mono text-[0.88em] text-sky-200"
+                  {...rest}
                 >
-                  <CopyIcon className="size-3.5" />
-                  <span>Chép</span>
-                </button>
+                  {children}
+                </code>
+              )
+            }
+            const lang = match?.[1] || 'code'
+            return (
+              <div className="my-3 overflow-hidden rounded-2xl border border-white/10 bg-[#080d18]/95">
+                <div className="flex items-center justify-between border-b border-white/8 bg-white/[0.03] px-3.5 py-2 text-[11px] font-medium text-slate-400">
+                  <span className="uppercase tracking-wider">{lang}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(codeText)
+                      toast.success('Đã sao chép mã')
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-slate-300 active:bg-white/10"
+                  >
+                    <CopyIcon className="size-3.5" />
+                    <span>Chép</span>
+                  </button>
+                </div>
+                <pre className="overflow-x-auto p-3.5 font-mono text-[12.5px] leading-5 text-sky-100/90">
+                  <code>{codeText}</code>
+                </pre>
               </div>
-              <pre className="overflow-x-auto p-3.5 font-mono text-[12.5px] leading-5 text-sky-100/90">
-                <code>{code}</code>
-              </pre>
-            </div>
-          )
-        }
-        return (
-          <div key={idx} className="whitespace-pre-wrap break-words">
-            {part}
-          </div>
-        )
-      })}
+            )
+          },
+          pre({ children }) {
+            return <>{children}</>
+          },
+          a({ href, children }) {
+            return (
+              <a href={href} target="_blank" rel="noreferrer">
+                {children}
+              </a>
+            )
+          },
+        }}
+      >
+        {cleaned}
+      </ReactMarkdown>
     </div>
   )
 }
@@ -137,13 +168,13 @@ export function ChatView({
   draft,
   onDraftChange,
   onSelectProject,
-  onCreateProject,
+  onPickFolderProject,
+  onApproveFileWrite,
   onUpdateSettings,
   onSend,
   onStop,
 }: ChatViewProps) {
   const [attachments, setAttachments] = useState<ImageAttachment[]>([])
-  const [newProjectName, setNewProjectName] = useState('')
   const [expandedReasoning, setExpandedReasoning] = useState<Record<string, boolean>>({})
   const [elapsedSec, setElapsedSec] = useState(1)
   const [listening, setListening] = useState(false)
@@ -234,7 +265,7 @@ export function ChatView({
         .SpeechRecognition ||
       (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition
     if (!SpeechRec) {
-      toast('Dùng bàn phím micro của iOS để nhập giọng nói nhanh')
+      toast('Dùng phím micro trên bàn phím iOS để nhập giọng nói nhanh')
       textareaRef.current?.focus()
       return
     }
@@ -277,11 +308,11 @@ export function ChatView({
         className="no-scrollbar flex-1 min-h-0 overflow-y-auto px-4 pt-2 pb-3"
       >
         {isEmpty ? (
-          <div className="flex h-full min-h-[260px] flex-col items-center justify-center text-center select-none pb-8">
+          <div className="flex h-full min-h-[280px] flex-col items-center justify-center text-center select-none pb-10">
             <div className="relative mb-5 flex items-center justify-center">
               <div
                 aria-hidden
-                className="absolute size-28 rounded-full"
+                className="absolute size-32 rounded-full"
                 style={{
                   background:
                     'radial-gradient(circle, rgba(56,189,248,0.28) 0%, rgba(99,102,241,0.14) 48%, rgba(6,7,10,0) 75%)',
@@ -290,14 +321,16 @@ export function ChatView({
               <img
                 src="./logo.png"
                 alt="KhoaAris"
-                className="relative size-[78px] rounded-full object-cover mix-blend-lighten"
+                className="relative size-[82px] rounded-full object-cover mix-blend-lighten"
               />
             </div>
-            <h1 className="text-[30px] font-semibold tracking-[-0.025em] text-white">
+            <h1 className="text-[31px] font-semibold tracking-[-0.025em] text-white">
               {getGreeting(settings.userName)}
             </h1>
             <p className="mt-1.5 text-[16px] font-normal text-slate-400/90">
-              Hôm nay chúng ta làm gì?
+              {activeProject
+                ? `Đang mở thư mục “${activeProject.name}” (${activeProject.files?.length ?? 0} tệp)`
+                : 'Hôm nay chúng ta làm gì?'}
             </p>
           </div>
         ) : (
@@ -324,7 +357,7 @@ export function ChatView({
                     )}
                     {msg.content && (
                       <div
-                        className="max-w-[84%] rounded-[22px] rounded-br-[8px] border border-white/12 bg-white/10 px-4 py-2.5 text-white backdrop-blur-md"
+                        className="max-w-[85%] rounded-[22px] rounded-br-[8px] border border-white/12 bg-white/10 px-4 py-2.5 text-white backdrop-blur-md"
                         style={{ fontSize: settings.fontSize }}
                       >
                         <span className="whitespace-pre-wrap break-words">{msg.content}</span>
@@ -370,6 +403,51 @@ export function ChatView({
                     </div>
                   )}
 
+                  {/* iPhone Project Folder File Actions */}
+                  {msg.fileActions && msg.fileActions.length > 0 && (
+                    <div className="flex w-full flex-col gap-2">
+                      {msg.fileActions.map((act) => (
+                        <div
+                          key={act.id}
+                          className="flex items-center justify-between gap-2.5 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[13px]"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <FileCodeIcon className="size-4 shrink-0 text-sky-400" />
+                            <div className="min-w-0">
+                              <div className="truncate font-mono text-[12.5px] text-slate-100">
+                                {act.kind === 'read' ? 'Đọc tệp: ' : 'Ghi tệp: '}
+                                {act.path}
+                              </div>
+                              {act.detail && (
+                                <div className="truncate text-[11.5px] text-slate-400">{act.detail}</div>
+                              )}
+                            </div>
+                          </div>
+                          {act.status === 'pending' ? (
+                            <GlassButton
+                              size="sm"
+                              material="tinted"
+                              className="bg-sky-500 text-white shrink-0"
+                              onClick={() => {
+                                void onApproveFileWrite(msg.id, act)
+                              }}
+                            >
+                              Ghi tệp
+                            </GlassButton>
+                          ) : act.status === 'done' ? (
+                            <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                              Xong
+                            </span>
+                          ) : (
+                            <span className="shrink-0 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-medium text-rose-300">
+                              Lỗi
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   {msg.error ? (
                     <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-[13.5px] text-rose-200">
                       {msg.error}
@@ -378,11 +456,11 @@ export function ChatView({
                     <div className="w-full">
                       <MessageMarkdown text={msg.content} fontSize={settings.fontSize} />
                       {!showLiveSpinner && (
-                        <div className="mt-2 flex items-center gap-2">
+                        <div className="mt-2.5 flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => {
-                              void navigator.clipboard?.writeText(msg.content)
+                              void navigator.clipboard?.writeText(cleanVisibleMarkdown(msg.content))
                               triggerHaptic('light', settings.hapticsEnabled)
                               toast.success('Đã sao chép phản hồi')
                             }}
@@ -402,23 +480,40 @@ export function ChatView({
         )}
       </div>
 
-      {/* Bottom Dock: Project Pill + Rounded Liquid Glass Composer (Exact Screenshot Geometry) */}
-      <div className="mx-auto w-full max-w-xl px-3.5 pb-2">
-        {/* Floating Project Selector Pill directly above composer on the left */}
+      {/* Bottom Dock: ONLY Project Pill + Rounded Liquid Glass Composer (Exact Reference Screenshot!) */}
+      <div className="mx-auto w-full max-w-xl px-3.5 pb-1.5">
         <div className="mb-2 flex items-center justify-between">
           <GlassPopover from="bottom" tempo="quick">
-            <GlassPopoverTrigger className="h-9 !px-3 text-[13.5px] font-medium text-slate-200">
-              <span className="inline-flex items-center gap-2">
-                <ProjectSquareIcon className="size-4 text-slate-300" />
-                <span>{activeProject ? activeProject.name : 'Không có dự án'}</span>
-                <ChevronDownIcon className="size-3.5 text-slate-400" />
+            <GlassPopoverTrigger className="h-9 max-w-[260px] !px-3 text-[13.5px] font-medium text-slate-200">
+              <span className="inline-flex items-center gap-2 truncate">
+                <ProjectSquareIcon className="size-4 shrink-0 text-slate-300" />
+                <span className="truncate">
+                  {activeProject ? activeProject.name : 'Không có dự án'}
+                </span>
+                <ChevronDownIcon className="size-3.5 shrink-0 text-slate-400" />
               </span>
             </GlassPopoverTrigger>
-            <GlassPopoverContent over="edge" side="top" className="w-72 p-3.5">
-              <GlassPopoverTitle className="mb-2 text-sm font-semibold text-white">
-                Chọn dự án làm việc
+            <GlassPopoverContent over="edge" side="top" className="w-[300px] p-3.5">
+              <GlassPopoverTitle className="mb-1 text-sm font-semibold text-white">
+                Thư mục dự án trên iPhone
               </GlassPopoverTitle>
-              <div className="flex flex-col gap-1.5">
+              <p className="mb-3 text-xs text-slate-400">
+                Chọn thư mục từ ứng dụng Tệp (Files) để KhoaAris đọc và làm việc trực tiếp.
+              </p>
+
+              <GlassPopoverClose
+                variant="solid"
+                onClick={() => {
+                  triggerHaptic('medium', settings.hapticsEnabled)
+                  void onPickFolderProject()
+                }}
+                className="mb-2.5 flex w-full items-center justify-center gap-2"
+              >
+                <FolderIcon className="size-4" />
+                <span>Mở thư mục từ Tệp iPhone</span>
+              </GlassPopoverClose>
+
+              <div className="flex max-h-48 flex-col gap-1 overflow-y-auto">
                 <GlassPopoverClose
                   onClick={() => {
                     onSelectProject(null)
@@ -426,7 +521,7 @@ export function ChatView({
                   }}
                   className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm"
                 >
-                  <span>Không có dự án</span>
+                  <span>Không dùng dự án</span>
                   {selectedProjectId === null && <CheckIcon className="size-4 text-sky-400" />}
                 </GlassPopoverClose>
                 {projects.map((p) => (
@@ -436,43 +531,21 @@ export function ChatView({
                       onSelectProject(p.id)
                       triggerHaptic('light', settings.hapticsEnabled)
                     }}
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm"
+                    className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm"
                   >
-                    <span className="inline-flex items-center gap-2">
+                    <span className="inline-flex min-w-0 items-center gap-2">
                       <span
-                        className="size-2 rounded-full"
+                        className="size-2 shrink-0 rounded-full"
                         style={{ backgroundColor: p.accent }}
                       />
-                      <span>{p.name}</span>
+                      <span className="truncate">{p.name}</span>
+                      <span className="shrink-0 text-[11px] text-slate-400">
+                        ({p.files?.length ?? 0} tệp)
+                      </span>
                     </span>
-                    {selectedProjectId === p.id && <CheckIcon className="size-4 text-sky-400" />}
+                    {selectedProjectId === p.id && <CheckIcon className="size-4 shrink-0 text-sky-400" />}
                   </GlassPopoverClose>
                 ))}
-              </div>
-              <div className="mt-3 flex items-center gap-2 border-t border-white/10 pt-3">
-                <GlassInput
-                  size="sm"
-                  value={newProjectName}
-                  onValueChange={(v) => setNewProjectName(v)}
-                  placeholder="Tên dự án mới…"
-                  clearLabel="Xóa"
-                  className="w-full"
-                />
-                <GlassButton
-                  size="sm"
-                  material="tinted"
-                  className="bg-sky-500 text-white shrink-0"
-                  onClick={() => {
-                    const clean = newProjectName.trim()
-                    if (!clean) return
-                    onCreateProject(clean)
-                    setNewProjectName('')
-                    triggerHaptic('success', settings.hapticsEnabled)
-                    toast.success(`Đã tạo dự án "${clean}"`)
-                  }}
-                >
-                  Thêm
-                </GlassButton>
               </div>
             </GlassPopoverContent>
           </GlassPopover>
@@ -489,7 +562,6 @@ export function ChatView({
             onChange={handleFileChange}
           />
 
-          {/* Attached Image Thumbnails */}
           {attachments.length > 0 && (
             <div className="mb-2.5 flex flex-wrap gap-2">
               {attachments.map((img) => (
@@ -512,7 +584,6 @@ export function ChatView({
             </div>
           )}
 
-          {/* Auto-grow Prompt Textarea */}
           <textarea
             ref={textareaRef}
             rows={1}
@@ -523,10 +594,9 @@ export function ChatView({
             className="w-full resize-none bg-transparent px-1 pb-2.5 text-[16px] leading-6 text-white placeholder:text-slate-400/75 focus:outline-none"
           />
 
-          {/* Exact Bottom Control Row: Left [+] [✦ Model Effort] [Shield] — Right [Mic] [↑] */}
+          {/* Bottom Control Row */}
           <div className="flex items-center justify-between gap-2 pt-0.5">
             <div className="flex items-center gap-2 min-w-0">
-              {/* + Attach Image Glass Button */}
               <GlassButton
                 size="sm"
                 aria-label="Đính kèm ảnh"
@@ -539,7 +609,6 @@ export function ChatView({
                 <PlusIcon className="size-4" />
               </GlassButton>
 
-              {/* Model & Reasoning Effort Glass Popover */}
               <GlassPopover from="bottom" tempo="quick">
                 <GlassPopoverTrigger className="h-8 max-w-[144px] !px-2.5 text-[12.5px] font-medium">
                   <span className="inline-flex items-center gap-1.5 truncate">
@@ -586,7 +655,6 @@ export function ChatView({
                 </GlassPopoverContent>
               </GlassPopover>
 
-              {/* Shield / Permission Mode Glass Dropdown */}
               <GlassDropdownMenu over="edge" from="bottom" tempo="quick">
                 <GlassDropdownMenuTrigger
                   aria-label="Quyền thực thi"
@@ -602,7 +670,7 @@ export function ChatView({
                       toast(`Chế độ: ${PERMISSION_LABELS.auto}`)
                     }}
                   >
-                    Tự động thực thi {settings.permissionMode === 'auto' ? '✓' : ''}
+                    Tự động đọc & ghi {settings.permissionMode === 'auto' ? '✓' : ''}
                   </GlassDropdownMenuItem>
                   <GlassDropdownMenuItem
                     onSelect={() => {
@@ -611,7 +679,7 @@ export function ChatView({
                       toast(`Chế độ: ${PERMISSION_LABELS.ask}`)
                     }}
                   >
-                    Hỏi trước khi chạy {settings.permissionMode === 'ask' ? '✓' : ''}
+                    Hỏi trước khi ghi {settings.permissionMode === 'ask' ? '✓' : ''}
                   </GlassDropdownMenuItem>
                   <GlassDropdownMenuSeparator />
                   <GlassDropdownMenuItem
@@ -628,7 +696,6 @@ export function ChatView({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {/* Mic Glass Button */}
               <GlassButton
                 size="sm"
                 aria-label="Nhập giọng nói"
@@ -639,7 +706,6 @@ export function ChatView({
                 <MicIcon className="size-4" />
               </GlassButton>
 
-              {/* Circular Send / Stop Glass Button */}
               <GlassButton
                 size="sm"
                 aria-label={isStreaming ? 'Dừng phản hồi' : 'Gửi tin nhắn'}
@@ -654,7 +720,13 @@ export function ChatView({
                 }
                 onClick={submit}
               >
-                {isStreaming ? <StopIcon className="size-3.5" /> : <ArrowUpIcon className="size-4" />}
+                {isStreaming ? (
+                  <span className="inline-flex items-center justify-center text-white">
+                    <StopIcon className="size-3.5 text-white" />
+                  </span>
+                ) : (
+                  <ArrowUpIcon className="size-4" />
+                )}
               </GlassButton>
             </div>
           </div>

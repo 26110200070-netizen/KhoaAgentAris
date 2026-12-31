@@ -84,8 +84,26 @@ export function ArrowUpIcon(props: IconProps) {
 
 export function StopIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
-      <rect x="6.5" y="6.5" width="11" height="11" rx="2.4" />
+    <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.5" {...props}>
+      <rect x="6.5" y="6.5" width="11" height="11" rx="2.4" fill="currentColor" />
+    </svg>
+  )
+}
+
+export function SidebarIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="3.2" />
+      <path d="M9.5 4.5v15" />
+    </svg>
+  )
+}
+
+export function FileCodeIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5L14 3.5Z" />
+      <path d="M14 3.5v5h5" />
     </svg>
   )
 }

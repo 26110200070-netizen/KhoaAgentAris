@@ -11,12 +11,22 @@ export interface ImageAttachment {
   previewUrl: string
 }
 
+export interface FileActionLog {
+  id: string
+  kind: 'read' | 'write'
+  path: string
+  status: 'done' | 'pending' | 'error'
+  detail?: string
+  pendingContent?: string
+}
+
 export interface ChatMessage {
   id: string
   role: 'user' | 'assistant'
   content: string
   reasoning?: string
   images?: ImageAttachment[]
+  fileActions?: FileActionLog[]
   createdAt: number
   durationMs?: number
   error?: string
@@ -34,6 +44,10 @@ export interface ChatSession {
 export interface ProjectItem {
   id: string
   name: string
+  path?: string
+  bookmark?: string
+  files?: string[]
+  isNativeFolder?: boolean
   accent: string
 }
 
@@ -77,12 +91,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   glassSurface: 'hybrid',
 }
 
-export const DEFAULT_PROJECTS: ProjectItem[] = [
-  { id: 'proj-ios', name: 'KhoaAgentAris iOS', accent: '#38bdf8' },
-  { id: 'proj-dev', name: 'Lập trình & Debug', accent: '#818cf8' },
-  { id: 'proj-research', name: 'Nghiên cứu AI', accent: '#34d399' },
-]
-
 export const QUICK_COMMANDS = [
   { value: '/code', label: '/code', description: 'Viết mã sạch, tối ưu và có giải thích rõ ràng' },
   { value: '/debug', label: '/debug', description: 'Phân tích nguyên nhân gốc và sửa lỗi triệt để' },
@@ -93,7 +101,7 @@ export const QUICK_COMMANDS = [
 
 const SETTINGS_KEY = 'khoaagentaris.settings.v1'
 const SESSIONS_KEY = 'khoaagentaris.sessions.v1'
-const PROJECTS_KEY = 'khoaagentaris.projects.v1'
+const PROJECTS_KEY = 'khoaagentaris.projects.v2'
 
 export function loadSettings(): AppSettings {
   try {
@@ -126,7 +134,6 @@ export function loadSessions(): ChatSession[] {
 
 export function saveSessions(sessions: ChatSession[]): void {
   try {
-    // Strip heavy base64 data when persisting to localStorage to stay well under quota
     const slim = sessions.slice(0, 40).map((s) => ({
       ...s,
       messages: s.messages.map((m) => ({
@@ -146,11 +153,11 @@ export function saveSessions(sessions: ChatSession[]): void {
 export function loadProjects(): ProjectItem[] {
   try {
     const raw = localStorage.getItem(PROJECTS_KEY)
-    if (!raw) return DEFAULT_PROJECTS
+    if (!raw) return []
     const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_PROJECTS
+    return Array.isArray(parsed) ? parsed : []
   } catch {
-    return DEFAULT_PROJECTS
+    return []
   }
 }
 

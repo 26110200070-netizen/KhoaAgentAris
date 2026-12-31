@@ -35,6 +35,8 @@ targets:
         buildPhase: resources
       - path: Sources/KhoaAgentAris/Resources/logo.png
         buildPhase: resources
+      - path: Sources/KhoaAgentAris/Resources/LaunchScreen.storyboard
+        buildPhase: resources
       - path: Sources/KhoaAgentAris/Resources/Assets.xcassets
         buildPhase: resources
     info:
