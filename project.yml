@@ -30,11 +30,13 @@ targets:
           - Info.plist
           - Resources/**
           - Resources
-    resources:
       - path: Sources/KhoaAgentAris/Resources/web
         type: folder
+        buildPhase: resources
       - path: Sources/KhoaAgentAris/Resources/logo.png
+        buildPhase: resources
       - path: Sources/KhoaAgentAris/Resources/Assets.xcassets
+        buildPhase: resources
     info:
       path: Sources/KhoaAgentAris/Info.plist
     settings:
